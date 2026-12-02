@@ -47,6 +47,7 @@ public class BoundaryRoomBuilder : MonoBehaviour
 
     private XRInputSubsystem activeSubsystem;
     private GameObject roomRoot;
+    private Transform trackingOrigin;
     private Coroutine fadeCoroutine;
     private bool isTransparentMode;
     private float currentAlpha = 1f;
@@ -58,6 +59,9 @@ public class BoundaryRoomBuilder : MonoBehaviour
 
     private IEnumerator Start()
     {
+        var xrOrigin = FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>();
+        trackingOrigin = xrOrigin != null ? xrOrigin.transform : transform;
+
         float timeout = 3f;
         bool gotBoundary = false;
 
@@ -83,6 +87,9 @@ public class BoundaryRoomBuilder : MonoBehaviour
             activeSubsystem.boundaryChanged -= OnBoundaryChanged;
 
         CleanupTrackedMaterials();
+
+        if (roomRoot != null)
+            Destroy(roomRoot);
     }
 
     public void SetRoomTransparent(bool transparent)
@@ -310,7 +317,8 @@ public class BoundaryRoomBuilder : MonoBehaviour
             Destroy(roomRoot);
 
         roomRoot = new GameObject("VirtualRoom");
-        roomRoot.transform.SetParent(transform, false);
+        Transform parent = trackingOrigin != null ? trackingOrigin : transform;
+        roomRoot.transform.SetParent(parent, false);
         roomRoot.transform.localPosition = center;
         roomRoot.transform.localRotation = Quaternion.identity;
 

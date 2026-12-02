@@ -32,6 +32,12 @@ public class VRMenuManager : MonoBehaviour
 
     private void Start()
     {
+        if (roomBuilder == null)
+            roomBuilder = FindFirstObjectByType<BoundaryRoomBuilder>();
+
+        if (portalDrawer == null)
+            portalDrawer = FindFirstObjectByType<PortalDrawer>();
+
         if (Camera.main != null)
             headTransform = Camera.main.transform;
 
