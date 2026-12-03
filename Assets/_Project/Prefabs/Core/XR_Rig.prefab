@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 4070215221680556259}
   - component: {fileID: 8803111721522391404}
   - component: {fileID: 2104381192320515998}
-  - component: {fileID: 3295106336320568595}
   m_Layer: 0
   m_Name: XR_Rig
   m_TagString: Untagged
@@ -79,33 +78,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8853b182e1e842fbb91b68c168d5b587, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.XR.OpenXR.Features.PICOSupport::Unity.XR.OpenXR.Features.PICOSupport.PassthroughLayerFeature
---- !u!114 &3295106336320568595
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 366413251256824674}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c888cb8311fa7914f91b084ce3fcde9f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BoundaryRoomBuilder
-  wallHeight: 2.6
-  wallThickness: 0.1
-  extraExpansion: 0.35
-  fallbackWidth: 2.5
-  fallbackDepth: 2.5
-  createFloor: 1
-  createCeiling: 1
-  addInteriorLight: 1
-  wallMaterial: {fileID: 2100000, guid: becb045c8df4e614cb218430a577de89, type: 2}
-  floorMaterial: {fileID: 2100000, guid: ef1425446ec0fa341b45b3179279d41c, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: fc226930e8fad4c499969204cecfbc05, type: 2}
-  transparentMaterialTemplate: {fileID: 2100000, guid: 8d60d56e1899595438c014ad493f66fb, type: 2}
-  transparentAlpha: 0.25
-  fadeDuration: 0.35
-  extraVRRenderers: []
 --- !u!1 &1013741694473743584
 GameObject:
   m_ObjectHideFlags: 0

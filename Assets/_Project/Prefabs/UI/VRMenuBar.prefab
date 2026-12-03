@@ -242,6 +242,10 @@ PrefabInstance:
       propertyPath: onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 5718742354632838346}
+    - target: {fileID: 270824712197661401, guid: 37144b59adc59c447b0d2f3ce9cfb2d1, type: 3}
+      propertyPath: onClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: ToggleTransparencyMode
+      objectReference: {fileID: 0}
     - target: {fileID: 1651820768137714394, guid: 37144b59adc59c447b0d2f3ce9cfb2d1, type: 3}
       propertyPath: m_Name
       value: ModeToggleButton
