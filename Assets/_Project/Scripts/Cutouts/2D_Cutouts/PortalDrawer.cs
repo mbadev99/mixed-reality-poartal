@@ -33,6 +33,7 @@ public class PortalDrawer : MonoBehaviour
     private Material runtimePreviewMat;
     private Material runtimeCursorMat;
     private Material runtimeLaserMat;
+    private BoundaryRoomBuilder roomBuilder;
 
     private VRMenuButton hoveredButton;
     private bool isDrawingEnabled = true;
@@ -156,6 +157,14 @@ public class PortalDrawer : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        if (roomBuilder == null)
+        {
+            roomBuilder = FindFirstObjectByType<BoundaryRoomBuilder>();
+        }
+    }
+
     private void Update()
     {
         bool isPressed = triggerAction != null && triggerAction.action != null && triggerAction.action.IsPressed();
@@ -211,6 +220,9 @@ public class PortalDrawer : MonoBehaviour
 
     private void StartDrawing(RaycastHit hit)
     {
+        if (roomBuilder != null && roomBuilder.IsCalibrating)
+            return;
+
         UpdateHoveredButton(null);
         isDrawing = true;
         targetWallCollider = hit.collider;

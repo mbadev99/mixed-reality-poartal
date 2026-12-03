@@ -323,6 +323,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 493481443940482462, guid: 331a9b1f541fefb4aa92fd3e41cf452a, type: 3}
+      propertyPath: roomTransparentTemplate
+      value: 
+      objectReference: {fileID: 2100000, guid: 8d60d56e1899595438c014ad493f66fb, type: 2}
     - target: {fileID: 3689079381491191351, guid: 331a9b1f541fefb4aa92fd3e41cf452a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
