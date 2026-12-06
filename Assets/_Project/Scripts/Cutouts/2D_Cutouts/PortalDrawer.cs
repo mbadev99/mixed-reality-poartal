@@ -34,7 +34,7 @@ public class PortalDrawer : MonoBehaviour
     private Material runtimeCursorMat;
     private Material runtimeLaserMat;
     private BoundaryRoomBuilder roomBuilder;
-
+    private RoomCalibrator roomCalibrator;
     private VRMenuButton hoveredButton;
     private bool isDrawingEnabled = true;
     private bool isDrawing;
@@ -167,7 +167,7 @@ public class PortalDrawer : MonoBehaviour
 
     private void Update()
     {
-        if (roomBuilder != null && roomBuilder.IsCalibrating)
+        if (roomCalibrator != null && roomCalibrator.IsCalibrating)
         {
             if (TryGetComponent<LineRenderer>(out var lr))
                 lr.enabled = false;
