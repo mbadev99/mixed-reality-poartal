@@ -1,0 +1,151 @@
+
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[DisallowMultipleComponent]
+public class CutoutSelectionManager : MonoBehaviour
+{
+    [Header("Selection Settings")]
+    [SerializeField] private float maxSelectionDistance = 12f;
+    [SerializeField] private LayerMask selectionLayer = ~0;
+
+
+    private CutoutResizeController resizeController;
+
+    private InputAction selectCutoutAction;
+
+    public SelectableCutout SelectedCutout { get; private set; }
+
+    public event Action<SelectableCutout> OnSelectionChanged;
+
+
+    private void Awake()
+    {
+        resizeController =
+            GetComponent<CutoutResizeController>();
+
+        selectCutoutAction = new InputAction(
+            name: "SelectCutout",
+            type: InputActionType.Button,
+            binding: "<XRController>{RightHand}/primaryButton"
+        );
+    }
+
+
+    private void OnEnable()
+    {
+        selectCutoutAction?.Enable();
+    }
+
+    private void OnDisable()
+    {
+        selectCutoutAction?.Disable();
+        ClearSelection();
+    }
+
+    private void OnDestroy()
+    {
+        selectCutoutAction?.Dispose();
+    }
+
+    private void Update()
+    {
+        if (selectCutoutAction == null)
+            return;
+
+        if (selectCutoutAction.WasPressedThisFrame())
+        {
+            HandleSelection();
+        }
+    }
+
+
+    private void HandleSelection()
+    {
+        // A exits resize mode completely.
+        if (resizeController != null &&
+            resizeController.IsResizing)
+        {
+            resizeController.EndResize();
+
+            ClearSelection();
+
+            return;
+        }
+
+        Ray ray = new Ray(
+            transform.position,
+            transform.forward
+        );
+
+        SelectableCutout target = FindCutout(ray);
+
+        if (target == null || target == SelectedCutout)
+        {
+            ClearSelection();
+
+            return;
+        }
+
+        SelectCutout(target);
+    }
+
+
+    private SelectableCutout FindCutout(Ray ray)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            ray,
+            maxSelectionDistance,
+            selectionLayer,
+            QueryTriggerInteraction.Collide
+        );
+
+        Array.Sort(
+            hits,
+            (a, b) => a.distance.CompareTo(b.distance)
+        );
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null)
+                continue;
+
+            SelectableCutout cutout =
+                hit.collider.GetComponentInParent<SelectableCutout>();
+
+            if (cutout != null)
+                return cutout;
+
+            // Ignore unrelated trigger colliders.
+            if (hit.collider.isTrigger)
+                continue;
+
+            // A solid object blocks selection behind it.
+            break;
+        }
+
+        return null;
+    }
+
+    public void SelectCutout(SelectableCutout cutout)
+    {
+        if (SelectedCutout == cutout)
+            return;
+
+        if (SelectedCutout != null)
+            SelectedCutout.SetSelected(false);
+
+        SelectedCutout = cutout;
+
+        if (SelectedCutout != null)
+            SelectedCutout.SetSelected(true);
+
+        OnSelectionChanged?.Invoke(SelectedCutout);
+    }
+
+    public void ClearSelection()
+    {
+        SelectCutout(null);
+    }
+}
