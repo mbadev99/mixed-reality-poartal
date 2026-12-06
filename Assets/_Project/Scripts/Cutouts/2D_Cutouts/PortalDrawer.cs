@@ -167,6 +167,16 @@ public class PortalDrawer : MonoBehaviour
 
     private void Update()
     {
+        if (roomBuilder != null && roomBuilder.IsCalibrating)
+        {
+            if (TryGetComponent<LineRenderer>(out var lr))
+                lr.enabled = false;
+            return;
+        }
+
+        if (TryGetComponent<LineRenderer>(out var activeLr) && !activeLr.enabled)
+            activeLr.enabled = true;
+
         bool isPressed = triggerAction != null && triggerAction.action != null && triggerAction.action.IsPressed();
         bool triggerDown = isPressed && !wasTriggerPressed;
         Ray ray = new Ray(transform.position, transform.forward);
@@ -220,8 +230,8 @@ public class PortalDrawer : MonoBehaviour
 
     private void StartDrawing(RaycastHit hit)
     {
-        if (roomBuilder != null && roomBuilder.IsCalibrating)
-            return;
+        //if (roomBuilder != null && roomBuilder.IsCalibrating)
+        //    return;
 
         UpdateHoveredButton(null);
         isDrawing = true;
