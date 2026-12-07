@@ -50,8 +50,12 @@ public class PortalDrawer : MonoBehaviour
     private Vector3 wallRight;
     private Vector3 wallUp;
 
+    private CutoutResizeController resizeController;
+
     private void Awake()
     {
+        resizeController = GetComponent<CutoutResizeController>();
+
         SetupLaser();
         SetupCursor();
 
@@ -169,42 +173,137 @@ public class PortalDrawer : MonoBehaviour
     {
         if (roomCalibrator != null && roomCalibrator.IsCalibrating)
         {
-            if (TryGetComponent<LineRenderer>(out var lr))
+            if (laserLine != null)
+                laserLine.enabled = false;
+            else if (TryGetComponent<LineRenderer>(out var lr))
                 lr.enabled = false;
+
+            if (cursorDot != null)
+                cursorDot.SetActive(false);
+
+            if (isDrawing)
+                CancelDrawing();
+
+            if (resizeController != null && resizeController.IsDragging)
+                resizeController.FinishDrag();
+
             return;
         }
 
-        if (TryGetComponent<LineRenderer>(out var activeLr) && !activeLr.enabled)
+        if (laserLine != null && !laserLine.enabled)
+            laserLine.enabled = true;
+        else if (TryGetComponent<LineRenderer>(out var activeLr) && !activeLr.enabled)
             activeLr.enabled = true;
 
-        bool isPressed = triggerAction != null && triggerAction.action != null && triggerAction.action.IsPressed();
-        bool triggerDown = isPressed && !wasTriggerPressed;
-        Ray ray = new Ray(transform.position, transform.forward);
+        bool isPressed =
+            triggerAction != null &&
+            triggerAction.action != null &&
+            triggerAction.action.IsPressed();
+
+        bool triggerDown =
+            isPressed && !wasTriggerPressed;
+
+        Ray ray = new Ray(
+            transform.position,
+            transform.forward
+        );
 
         laserLine.SetPosition(0, ray.origin);
 
+        bool resizeActive =
+            resizeController != null &&
+            resizeController.isActiveAndEnabled &&
+            resizeController.IsResizing;
+
+        // Continue an active resize drag.
+        if (resizeActive && resizeController.IsDragging)
+        {
+            UpdateHoveredButton(null);
+
+            if (isPressed)
+            {
+                resizeController.UpdateDrag(ray);
+                SetLaserColor(drawingColor);
+            }
+            else
+            {
+                resizeController.FinishDrag();
+                SetLaserColor(idleColor);
+            }
+
+            if (TryGetInteractionHit(ray, out RaycastHit dragHit))
+            {
+                laserLine.SetPosition(1, dragHit.point);
+                cursorDot.SetActive(true);
+                cursorDot.transform.position =
+                    dragHit.point + dragHit.normal * 0.005f;
+            }
+            else
+            {
+                laserLine.SetPosition(
+                    1,
+                    ray.origin + ray.direction * maxRayDistance
+                );
+                cursorDot.SetActive(false);
+            }
+
+            wasTriggerPressed = isPressed;
+            return;
+        }
+
+        if (resizeController != null)
+            resizeController.SetHoveredHandle(null);
+
+        if (resizeActive && isDrawing)
+            CancelDrawing();
+
         if (!isDrawing)
         {
-            if (Physics.Raycast(ray, out RaycastHit hit, maxRayDistance, interactLayer))
+            if (TryGetInteractionHit(ray, out RaycastHit hit))
             {
                 laserLine.SetPosition(1, hit.point);
                 cursorDot.SetActive(true);
-                cursorDot.transform.position = hit.point + hit.normal * 0.005f;
+                cursorDot.transform.position =
+                    hit.point + hit.normal * 0.005f;
 
-                // اولویت ۱: بررسی برخورد با دکمه‌های منو
-                if (hit.collider.TryGetComponent(out VRMenuButton menuButton))
+                // Priority 1: Menu buttons.
+                if (hit.collider.TryGetComponent(
+                    out VRMenuButton menuButton))
                 {
                     UpdateHoveredButton(menuButton);
+
                     if (triggerDown)
                     {
                         menuButton.Click();
                     }
                 }
-                // اولویت ۲: کشیدن پورتال روی دیوار در حالت اتاق VR
+
+                // Priority 2: Resize handles.
+                else if (
+                    resizeActive &&
+                    hit.collider.TryGetComponent(
+                        out CutoutResizeHandle resizeHandle) &&
+                    resizeController.OwnsHandle(resizeHandle))
+                {
+                    UpdateHoveredButton(null);
+                    resizeController.SetHoveredHandle(resizeHandle);
+                    SetLaserColor(uiHoverColor);
+
+                    if (triggerDown)
+                    {
+                        resizeController.StartDrag(resizeHandle, ray);
+                    }
+                }
+
+                // Priority 3: Drawing.
                 else
                 {
                     UpdateHoveredButton(null);
-                    if (isDrawingEnabled && triggerDown)
+                    SetLaserColor(idleColor);
+
+                    if (isDrawingEnabled &&
+                        !resizeActive &&
+                        triggerDown)
                     {
                         StartDrawing(hit);
                     }
@@ -213,7 +312,13 @@ public class PortalDrawer : MonoBehaviour
             else
             {
                 UpdateHoveredButton(null);
-                laserLine.SetPosition(1, ray.origin + ray.direction * maxRayDistance);
+                SetLaserColor(idleColor);
+
+                laserLine.SetPosition(
+                    1,
+                    ray.origin + ray.direction * maxRayDistance
+                );
+
                 cursorDot.SetActive(false);
             }
         }
@@ -271,7 +376,7 @@ public class PortalDrawer : MonoBehaviour
         Vector3 currentPoint = startPoint;
         bool hasPoint = false;
 
-        if (Physics.Raycast(ray, out RaycastHit hit, maxRayDistance, interactLayer) && hit.collider == targetWallCollider)
+        if (TryGetInteractionHit(ray, out RaycastHit hit) && hit.collider == targetWallCollider)  //Dev_Fateme
         {
             currentPoint = hit.point;
             hasPoint = true;
@@ -310,12 +415,23 @@ public class PortalDrawer : MonoBehaviour
         {
             Destroy(currentPortal);
         }
+
+        //Dev_Fateme
         else
         {
             if (underlayHoleMaterial != null)
-                currentPortalRenderer.sharedMaterial = underlayHoleMaterial;
+                currentPortalRenderer.sharedMaterial =
+                    underlayHoleMaterial;
+
+            // Make the completed cutout selectable.
+            SelectableCutout selectable =
+                currentPortal.AddComponent<SelectableCutout>();
+
+            selectable.Initialize(laserLine.sharedMaterial, targetWallCollider);
+
             portalCount++;
         }
+        //Dev_Fateme
 
         currentPortal = null;
         currentPortalRenderer = null;
@@ -333,6 +449,78 @@ public class PortalDrawer : MonoBehaviour
         currentPortalRenderer = null;
         targetWallCollider = null;
     }
+
+
+    //Dev_Fateme
+
+
+    private bool TryGetInteractionHit(
+        Ray ray,
+        out RaycastHit closestHit)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            ray,
+            maxRayDistance,
+            interactLayer,
+            QueryTriggerInteraction.Collide
+        );
+
+        closestHit = default;
+
+        float closestDistance = float.PositiveInfinity;
+
+        bool foundHit = false;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null)
+                continue;
+
+            // Ignore cutout selection colliders.
+            if (hit.collider.GetComponentInParent
+                <SelectableCutout>() != null)
+            {
+                continue;
+            }
+
+            bool isResizeHandle =
+                hit.collider.TryGetComponent(
+                    out CutoutResizeHandle handle
+                );
+
+            if (isResizeHandle)
+            {
+                if (resizeController == null ||
+                    !resizeController.isActiveAndEnabled ||
+                    !resizeController.IsResizing ||
+                    !resizeController.OwnsHandle(handle))
+                {
+                    continue;
+                }
+            }
+
+            // Preserve the original trigger behaviour
+            // for unrelated colliders.
+            if (hit.collider.isTrigger &&
+                !isResizeHandle &&
+                !Physics.queriesHitTriggers)
+            {
+                continue;
+            }
+
+            if (hit.distance < closestDistance)
+            {
+                closestDistance = hit.distance;
+
+                closestHit = hit;
+
+                foundHit = true;
+            }
+        }
+
+        return foundHit;
+    }
+
 
     private float GetNextOffset()
     {
