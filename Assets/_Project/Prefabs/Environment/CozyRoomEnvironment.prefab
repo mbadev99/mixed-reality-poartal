@@ -83,7 +83,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1467786031240495384}
   m_Layer: 0
-  m_Name: PoARtal_CozyRoomEnvironment
+  m_Name: CozyRoomEnvironment
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

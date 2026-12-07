@@ -19,8 +19,8 @@ public class BoundaryRoomBuilder : MonoBehaviour
 
     [Header("Transparency Settings")]
     [SerializeField] private Material roomTransparentTemplate;
-    [Range(0.05f, 0.95f)]
-    [SerializeField] private float transparentAlpha = 0.25f;
+    [Range(0.01f, 0.95f)]
+    [SerializeField] private float transparentAlpha = 0.08f;
     [SerializeField] private float fadeDuration = 0.25f;
     [SerializeField] private List<Renderer> extraVRRenderers = new List<Renderer>();
 
@@ -219,7 +219,7 @@ public class BoundaryRoomBuilder : MonoBehaviour
     /// <summary>
     /// Used by RoomCalibrator to force immediate semi-transparency during Stage 4 wall adjustment.
     /// </summary>
-    public void SetCalibrationPreviewTransparency(bool transparent, float previewAlpha = 0.22f)
+    public void SetCalibrationPreviewTransparency(bool transparent, float previewAlpha = -1f)
     {
         if (fadeCoroutine != null)
         {
@@ -231,7 +231,8 @@ public class BoundaryRoomBuilder : MonoBehaviour
         ApplyTransparencyImmediate(transparent);
         if (transparent)
         {
-            SetTransparentAlpha(previewAlpha);
+            float targetAlpha = previewAlpha > 0f ? Mathf.Min(previewAlpha, transparentAlpha) : transparentAlpha;
+            SetTransparentAlpha(targetAlpha);
         }
     }
 
@@ -300,12 +301,7 @@ public class BoundaryRoomBuilder : MonoBehaviour
             for (int i = 0; i < origMats.Length; i++)
             {
                 Material clone = new Material(roomTransparentTemplate);
-                if (origMats[i] != null && origMats[i].HasProperty("_BaseColor"))
-                {
-                    Color c = origMats[i].GetColor("_BaseColor");
-                    c.a = transparentAlpha;
-                    clone.SetColor("_BaseColor", c);
-                }
+                ApplyAlphaToMaterial(clone, origMats[i], transparentAlpha);
                 transMats[i] = clone;
             }
             transparentMaterialsMap[rend] = transMats;
@@ -360,13 +356,30 @@ public class BoundaryRoomBuilder : MonoBehaviour
             Material[] mats = kvp.Value;
             for (int i = 0; i < mats.Length; i++)
             {
-                if (mats[i] != null && mats[i].HasProperty("_BaseColor"))
-                {
-                    Color c = mats[i].GetColor("_BaseColor");
-                    c.a = alpha;
-                    mats[i].SetColor("_BaseColor", c);
-                }
+                if (mats[i] != null)
+                    ApplyAlphaToMaterial(mats[i], null, alpha);
             }
+        }
+    }
+
+    private static void ApplyAlphaToMaterial(Material targetMat, Material sourceMat, float alpha)
+    {
+        if (targetMat.HasProperty("_BaseColor"))
+        {
+            Color c = (sourceMat != null && sourceMat.HasProperty("_BaseColor"))
+                ? sourceMat.GetColor("_BaseColor")
+                : targetMat.GetColor("_BaseColor");
+            c.a = alpha;
+            targetMat.SetColor("_BaseColor", c);
+        }
+
+        if (targetMat.HasProperty("_Color"))
+        {
+            Color c = (sourceMat != null && sourceMat.HasProperty("_Color"))
+                ? sourceMat.GetColor("_Color")
+                : targetMat.GetColor("_Color");
+            c.a = alpha;
+            targetMat.SetColor("_Color", c);
         }
     }
 }
