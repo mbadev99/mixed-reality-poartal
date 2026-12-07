@@ -167,25 +167,28 @@ public class PortalDrawer : MonoBehaviour
         {
             roomBuilder = FindFirstObjectByType<BoundaryRoomBuilder>();
         }
+
+        if (roomCalibrator == null)
+        {
+            roomCalibrator = FindFirstObjectByType<RoomCalibrator>();
+        }
     }
 
     private void Update()
     {
         if (roomCalibrator != null && roomCalibrator.IsCalibrating)
         {
-            if (laserLine != null)
+            if (laserLine != null && laserLine.enabled)
                 laserLine.enabled = false;
-            else if (TryGetComponent<LineRenderer>(out var lr))
-                lr.enabled = false;
 
-            if (cursorDot != null)
+            if (cursorDot != null && cursorDot.activeSelf)
                 cursorDot.SetActive(false);
 
             if (isDrawing)
                 CancelDrawing();
 
-            if (resizeController != null && resizeController.IsDragging)
-                resizeController.FinishDrag();
+            if (resizeController != null && resizeController.IsResizing)
+                resizeController.EndResize();
 
             return;
         }
@@ -335,9 +338,6 @@ public class PortalDrawer : MonoBehaviour
 
     private void StartDrawing(RaycastHit hit)
     {
-        //if (roomBuilder != null && roomBuilder.IsCalibrating)
-        //    return;
-
         UpdateHoveredButton(null);
         isDrawing = true;
         targetWallCollider = hit.collider;

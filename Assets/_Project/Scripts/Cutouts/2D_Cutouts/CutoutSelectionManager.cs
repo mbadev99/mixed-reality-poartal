@@ -1,4 +1,3 @@
-
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,20 +9,17 @@ public class CutoutSelectionManager : MonoBehaviour
     [SerializeField] private float maxSelectionDistance = 12f;
     [SerializeField] private LayerMask selectionLayer = ~0;
 
-
     private CutoutResizeController resizeController;
-
+    private RoomCalibrator roomCalibrator;
     private InputAction selectCutoutAction;
 
     public SelectableCutout SelectedCutout { get; private set; }
 
     public event Action<SelectableCutout> OnSelectionChanged;
 
-
     private void Awake()
     {
-        resizeController =
-            GetComponent<CutoutResizeController>();
+        resizeController = GetComponent<CutoutResizeController>();
 
         selectCutoutAction = new InputAction(
             name: "SelectCutout",
@@ -32,6 +28,11 @@ public class CutoutSelectionManager : MonoBehaviour
         );
     }
 
+    private void Start()
+    {
+        if (roomCalibrator == null)
+            roomCalibrator = FindFirstObjectByType<RoomCalibrator>();
+    }
 
     private void OnEnable()
     {
@@ -51,6 +52,13 @@ public class CutoutSelectionManager : MonoBehaviour
 
     private void Update()
     {
+        if (roomCalibrator != null && roomCalibrator.IsCalibrating)
+        {
+            if (SelectedCutout != null)
+                ClearSelection();
+            return;
+        }
+
         if (selectCutoutAction == null)
             return;
 
@@ -60,7 +68,6 @@ public class CutoutSelectionManager : MonoBehaviour
         }
     }
 
-
     private void HandleSelection()
     {
         // A exits resize mode completely.
@@ -68,9 +75,7 @@ public class CutoutSelectionManager : MonoBehaviour
             resizeController.IsResizing)
         {
             resizeController.EndResize();
-
             ClearSelection();
-
             return;
         }
 
@@ -84,13 +89,11 @@ public class CutoutSelectionManager : MonoBehaviour
         if (target == null || target == SelectedCutout)
         {
             ClearSelection();
-
             return;
         }
 
         SelectCutout(target);
     }
-
 
     private SelectableCutout FindCutout(Ray ray)
     {
