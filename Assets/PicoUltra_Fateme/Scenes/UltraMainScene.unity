@@ -1061,6 +1061,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoARtal.Fateme.VolumePassthrough
   calibrator: {fileID: 330503380}
   underlayHole: {fileID: 2100000, guid: 7dceaed51abddf64eb52ba3f767eb4dd, type: 2}
+  editMenuContent: {fileID: 6289967703385670, guid: 87304b85e5a67ff45a5214ec02f8b10c, type: 3}
   guideShader: {fileID: 4800000, guid: 70c733c8c4674bdf9dbe9d01fa4e7dea, type: 3}
   pointer: {fileID: 651121054}
   triggerAction: {fileID: 83097790271614945, guid: c348712bda248c246b8c49b3db54643f, type: 3}

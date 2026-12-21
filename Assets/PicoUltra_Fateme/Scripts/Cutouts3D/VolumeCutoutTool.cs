@@ -11,10 +11,11 @@ namespace PoARtal.Fateme
         public bool Editing => editing != null;
         int face = -1;
 
-        public bool Edit(Transform container, Ray ray)
+        public Transform PickVolume(Transform container, Ray ray)
         {
-            if (Active) return false;
-            float best = float.PositiveInfinity;
+            if (Active) return null;
+            Transform nearest = null;
+            float best = 12f;
             var bounds = new Bounds(Vector3.zero, Vector3.one);
             foreach (Transform item in container)
             {
@@ -24,9 +25,17 @@ namespace PoARtal.Fateme
                 float world = Vector3.Distance(item.TransformPoint(local.GetPoint(distance)), ray.origin);
                 if (world >= best) continue;
                 best = world;
-                editing = item;
+                nearest = item;
             }
-            if (!editing) return false;
+            return nearest;
+        }
+
+        public bool Edit(Transform container, Ray ray) => BeginEdit(PickVolume(container, ray));
+
+        public bool BeginEdit(Transform target)
+        {
+            if (Active || !target || !target.gameObject.activeSelf) return false;
+            editing = target;
             Selected = editing;
             preview.Root.SetPositionAndRotation(editing.position, editing.rotation);
             preview.SetSize(editing.localScale);

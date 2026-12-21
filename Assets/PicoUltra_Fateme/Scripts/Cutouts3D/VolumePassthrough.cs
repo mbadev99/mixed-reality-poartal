@@ -22,12 +22,31 @@ namespace PoARtal.Fateme
         private bool calibrated, inTool, restoreSelection, restoreView;
         private bool waitForRelease, lastTrigger, lastA, lastB;
         private InputDevice hand;
-        private float deleteTime;
+        [SerializeField] private GameObject editMenuContent;
+        private VolumeEditMenu actions;
+
+        private void ResizeSelected()
+        {
+            if (!inTool || !actions.Target || actions.Target.parent != volumes) return;
+            var target = actions.Target;
+            actions.Close();
+            waitForRelease = true;
+            if (tool.BeginEdit(target)) SetView(true);
+        }
+
+        private void DeleteSelected()
+        {
+            if (!inTool || !actions.Target || actions.Target.parent != volumes) return;
+            var target = actions.Target;
+            actions.Close();
+            waitForRelease = true;
+            if (tool.BeginEdit(target)) tool.DeleteEditing();
+        }
 
         private void OnEnable()
         {
             menu = FindFirstObjectByType<VRMenuManager>();
-            if (!menu || !calibrator || !pointer || !triggerAction || triggerAction.action == null ||
+            if (!editMenuContent || !menu || !calibrator || !pointer || !triggerAction || triggerAction.action == null ||
                 !underlayHole || !underlayHole.shader.isSupported || !guideShader || !guideShader.isSupported)
             {
                 Debug.LogError("[Ultra] Check calibration, right pointer, trigger, menu and shaders.", this);
@@ -41,6 +60,7 @@ namespace PoARtal.Fateme
                 tool = new VolumeCutoutTool(preview);
                 volumes = new GameObject("Confirmed Volumes").transform;
                 volumes.SetParent(transform, false);
+                actions = new VolumeEditMenu(transform, editMenuContent, ResizeSelected, DeleteSelected);
             }
             calibrator.OnCalibrationConfirmed += ConfirmCalibration;
             menu.OnToolChanged += ChangeTool;
@@ -92,7 +112,7 @@ namespace PoARtal.Fateme
             tool.Cancel();
             if (restoreSelection && selection) selection.enabled = true;
             SetView(restoreView);
-            deleteTime = 0;
+            actions.Close();
             inTool = false;
         }
 
@@ -120,7 +140,7 @@ namespace PoARtal.Fateme
             if (!hand.isValid) hand = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             if (!hand.isValid || (hand.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && !tracked))
             {
-                deleteTime = 0;
+                actions.Close();
                 tool.Release();
                 waitForRelease = true;
                 return;
@@ -143,17 +163,11 @@ namespace PoARtal.Fateme
                 return;
             }
 
-            // The deliberate two-button hold only applies to an existing mask in edit mode.
-            deleteTime = tool.Editing && grip && b ? deleteTime + Time.unscaledDeltaTime : 0;
-            if (deleteTime > 0)
+            if (actions.Target) actions.Place(Camera.main?.transform);
+            if (cancel && actions.Target)
             {
-                if (deleteTime >= 1.2f)
-                {
-                    tool.DeleteEditing();
-                    SetView(restoreView);
-                    waitForRelease = true;
-                    deleteTime = 0;
-                }
+                actions.Close();
+                waitForRelease = true;
                 return;
             }
             if (cancel || (confirm && tool.Active))
@@ -170,13 +184,19 @@ namespace PoARtal.Fateme
             if (pressed && OverMenu(ray)) return;
             if (!tool.Active)
             {
-                if (confirm && !OverMenu(ray) && tool.Edit(volumes, ray))
+                if (confirm && !OverMenu(ray))
                 {
-                    SetView(true);
+                    actions.Select(tool.PickVolume(volumes, ray), Camera.main?.transform);
                     waitForRelease = true;
                 }
                 else if (pressed)
                 {
+                    if (actions.Target)
+                    {
+                        actions.Close();
+                        waitForRelease = true;
+                        return;
+                    }
                     SetView(true);
                     tool.Begin(ray);
                 }

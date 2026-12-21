@@ -8,7 +8,10 @@ Complete room calibration and choose 3D in the menu. Use the right controller.
 - Hold Grip and move or rotate the controller to place it. Move the stick vertically to adjust distance.
 - Aim at a face handle and hold Trigger to resize. Move the controller along the face normal or use the vertical stick.
 - Press A to confirm. Press B to cancel. Repeat to add another box.
-- Aim at an existing box and press A to edit it. Hold Grip and B together for 1.2 seconds while editing to delete it.
+- Aim at an existing box and press A to open its menu. Aim at a button and press the right Trigger.
+- Resize opens the handles. Confirm with A or cancel with B.
+- Delete immediately removes only the selected box.
+- Press B or select empty space to close the menu. Selecting the same box again also closes it.
 
 Confirmation immediately displays passthrough inside the selected volume. The entire box is visible, including background inside its outline. Volumes are local to the current session.
 
