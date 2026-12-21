@@ -4,7 +4,7 @@ using UnityEngine.XR;
 using InputDevice = UnityEngine.XR.InputDevice;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
-namespace PoARtal.Fateme
+namespace PoARtal.Cutouts
 {
     public sealed class VolumePassthrough : MonoBehaviour
     {
@@ -14,7 +14,7 @@ namespace PoARtal.Fateme
         [SerializeField] private PortalDrawer pointer;
         [SerializeField] private InputActionReference triggerAction;
 
-        private VRMenuManager menu;
+        [SerializeField] private VRMenuManager menu;
         private CutoutSelectionManager selection;
         private VolumePreview preview;
         private VolumeCutoutTool tool;
@@ -43,13 +43,35 @@ namespace PoARtal.Fateme
             if (tool.BeginEdit(target)) tool.DeleteEditing();
         }
 
+        // Resolve only within this scene. Ambiguous rigs require explicit Inspector references.
+        private T UniqueInScene<T>() where T : Component
+        {
+            T found = null;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            foreach (var candidate in root.GetComponentsInChildren<T>(true))
+            {
+                if (candidate is PortalDrawer drawer && !drawer.GetComponent<CutoutSelectionManager>())
+                    continue;
+                if (found) return null;
+                found = candidate;
+            }
+            return found;
+        }
+
+        private void ResolveSceneReferences()
+        {
+            if (!calibrator) calibrator = UniqueInScene<RoomCalibrator>();
+            if (!pointer) pointer = UniqueInScene<PortalDrawer>();
+            if (!menu) menu = UniqueInScene<VRMenuManager>();
+        }
+
         private void OnEnable()
         {
-            menu = FindFirstObjectByType<VRMenuManager>();
+            ResolveSceneReferences();
             if (!editMenuContent || !menu || !calibrator || !pointer || !triggerAction || triggerAction.action == null ||
                 !underlayHole || !underlayHole.shader.isSupported || !guideShader || !guideShader.isSupported)
             {
-                Debug.LogError("[Ultra] Check calibration, right pointer, trigger, menu and shaders.", this);
+                Debug.LogError("[Manual3DCutoutTool] Assign the scene calibrator, right pointer and menu or check the prefab assets.", this);
                 enabled = false;
                 return;
             }

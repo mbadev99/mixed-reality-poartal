@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1900521101
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1900521102}
+  - component: {fileID: 1900521103}
+  m_Layer: 0
+  m_Name: Manual3DCutoutTool
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &1900521102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900521101}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &1900521103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900521101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc0a987b7fe24ba69b91e1d04ee105df, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PoARtal.Cutouts.VolumePassthrough
+  calibrator: {fileID: 0}
+  underlayHole: {fileID: 2100000, guid: 7dceaed51abddf64eb52ba3f767eb4dd, type: 2}
+  editMenuContent: {fileID: 6289967703385670, guid: 87304b85e5a67ff45a5214ec02f8b10c, type: 3}
+  guideShader: {fileID: 4800000, guid: 70c733c8c4674bdf9dbe9d01fa4e7dea, type: 3}
+  pointer: {fileID: 0}
+  triggerAction: {fileID: 83097790271614945, guid: c348712bda248c246b8c49b3db54643f, type: 3}

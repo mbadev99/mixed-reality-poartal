@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace PoARtal.Fateme
+namespace PoARtal.Cutouts
 {
     // One active draft. Confirmed cutouts have no per-frame input or update code.
     public sealed class VolumeCutoutTool

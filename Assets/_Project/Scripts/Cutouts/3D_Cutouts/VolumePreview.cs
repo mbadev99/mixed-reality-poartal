@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace PoARtal.Fateme
+namespace PoARtal.Cutouts
 {
     // Geometry is local to an unscaled pose. No handles participate in physics.
     public sealed class VolumePreview

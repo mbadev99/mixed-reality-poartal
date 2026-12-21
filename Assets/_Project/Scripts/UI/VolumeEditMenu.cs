@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-namespace PoARtal.Fateme
+namespace PoARtal.Cutouts
 {
     // Reuse the team's visual content only. The original controller owns 2D selections.
     public sealed class VolumeEditMenu

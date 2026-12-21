@@ -1,4 +1,4 @@
-Shader "PoARtal/Fateme/VolumeGuide"
+Shader "PoARtal/Cutouts/VolumeGuide"
 {
     Properties { _Color ("Color", Color) = (1,0,0,1) }
     SubShader
