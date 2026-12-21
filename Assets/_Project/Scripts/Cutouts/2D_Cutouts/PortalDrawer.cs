@@ -39,6 +39,9 @@ public class PortalDrawer : MonoBehaviour
     private bool isDrawingEnabled = true;
     private bool isDrawing;
     private bool wasTriggerPressed;
+    private int menuClickFrame = -1;
+    public bool ClickedMenuThisFrame => menuClickFrame == Time.frameCount;
+    public Material OutlineMaterial => laserLine ? laserLine.sharedMaterial : null;
     private int portalCount;
 
     private GameObject currentPortal;
@@ -277,6 +280,7 @@ public class PortalDrawer : MonoBehaviour
 
                     if (triggerDown)
                     {
+                        menuClickFrame = Time.frameCount;
                         menuButton.Click();
                     }
                 }

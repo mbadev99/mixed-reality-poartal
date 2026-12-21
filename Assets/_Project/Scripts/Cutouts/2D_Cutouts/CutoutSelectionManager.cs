@@ -68,13 +68,22 @@ public class CutoutSelectionManager : MonoBehaviour
         }
     }
 
+    // A confirms a pending drawing before it can select an existing cutout.
+    public System.Action ConfirmDraft { private get; set; }
+
     private void HandleSelection()
     {
+        if (ConfirmDraft != null)
+        {
+            ConfirmDraft();
+            return;
+        }
+
         // A exits resize mode completely.
         if (resizeController != null &&
             resizeController.IsResizing)
         {
-            resizeController.EndResize();
+            resizeController.ConfirmResize();
             ClearSelection();
             return;
         }

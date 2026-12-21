@@ -137,6 +137,12 @@ public class CutoutEditMenu : MonoBehaviour
 
         Transform cutout = currentCutout.transform;
 
+        if (currentCutout.VolumeTool)
+        {
+            PoARtal.Cutouts.VolumeEditMenu.Place(menuRect, cutout, Camera.main?.transform, sideGap, surfaceOffset);
+            return;
+        }
+
         Vector3 right = cutout.right;
         Vector3 up = cutout.up;
         Vector3 origin = cutout.position;

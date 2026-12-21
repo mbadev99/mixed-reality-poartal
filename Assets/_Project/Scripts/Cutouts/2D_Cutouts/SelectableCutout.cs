@@ -15,6 +15,14 @@ public class SelectableCutout : MonoBehaviour
     private BoxCollider selectionCollider;
     private LineRenderer selectionOutline;
 
+    public PoARtal.Cutouts.VolumePassthrough VolumeTool { get; private set; }
+
+    public void InitializeVolume(Material outlineMaterial, PoARtal.Cutouts.VolumePassthrough owner)
+    {
+        VolumeTool = owner;
+        Initialize(outlineMaterial, null);
+    }
+
     public bool IsSelected { get; private set; }
 
     public Collider SurfaceCollider { get; private set; }
@@ -38,7 +46,7 @@ public class SelectableCutout : MonoBehaviour
         selectionCollider.center = Vector3.zero;
 
         selectionCollider.size =
-            new Vector3(1f, 1f, 0.004f);
+            VolumeTool ? Vector3.one : new Vector3(1f, 1f, 0.004f);
 
         selectionCollider.isTrigger = true;
     }
@@ -54,8 +62,8 @@ public class SelectableCutout : MonoBehaviour
             outlineObject.AddComponent<LineRenderer>();
 
         selectionOutline.useWorldSpace = true;
-        selectionOutline.loop = true;
-        selectionOutline.positionCount = 4;
+        selectionOutline.loop = !VolumeTool;
+        selectionOutline.positionCount = VolumeTool ? boxEdges.Length : 4;
 
         selectionOutline.startWidth = outlineWidth;
         selectionOutline.endWidth = outlineWidth;
@@ -92,10 +100,24 @@ public class SelectableCutout : MonoBehaviour
             UpdateOutline();
     }
 
+    // Connect all twelve edges in one continuous line, retracing two sides.
+    private static readonly int[] boxEdges = { 0,1,3,2,0,4,5,1,5,7,3,7,6,2,6,4 };
+
     private void UpdateOutline()
     {
         if (selectionOutline == null)
             return;
+
+        if (VolumeTool)
+        {
+            for (int i = 0; i < boxEdges.Length; i++)
+            {
+                int corner = boxEdges[i];
+                var local = new Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1) - Vector3.one * .5f;
+                selectionOutline.SetPosition(i, transform.TransformPoint(local));
+            }
+            return;
+        }
 
         Vector3 offset =
             -transform.forward * outlineOffset;

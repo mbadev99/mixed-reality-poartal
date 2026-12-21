@@ -39,12 +39,32 @@ public class CutoutResizeController : MonoBehaviour
 
     public bool IsDragging => draggedCorner >= 0;
 
+    public bool OwnsVolume(PoARtal.Cutouts.VolumePassthrough owner) =>
+        currentCutout && currentCutout.VolumeTool == owner;
+
+    public void ConfirmResize()
+    {
+        if (currentCutout && currentCutout.VolumeTool)
+        {
+            currentCutout.VolumeTool.FinishResize(true);
+            currentCutout = null;
+        }
+        EndResize();
+    }
+
     public bool BeginResize(SelectableCutout cutout)
     {
-        if (cutout == null || resizeHandlePrefab == null)
+        if (!cutout || (!cutout.VolumeTool && !resizeHandlePrefab))
             return false;
 
         EndResize();
+
+        if (cutout.VolumeTool)
+        {
+            if (!cutout.VolumeTool.BeginResize(cutout.transform)) return false;
+            currentCutout = cutout;
+            return true;
+        }
 
         currentCutout = cutout;
 
@@ -271,6 +291,8 @@ public class CutoutResizeController : MonoBehaviour
 
     public void EndResize()
     {
+        if (currentCutout && currentCutout.VolumeTool)
+            currentCutout.VolumeTool.FinishResize(false);
         FinishDrag();
 
         for (int i = 0; i < handles.Length; i++)

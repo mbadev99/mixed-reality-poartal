@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace PoARtal.Fateme
+namespace PoARtal.Cutouts
 {
     // One active draft. Confirmed cutouts have no per-frame input or update code.
     public sealed class VolumeCutoutTool
@@ -10,27 +10,6 @@ namespace PoARtal.Fateme
         public Transform Selected { get; private set; }
         public bool Editing => editing != null;
         int face = -1;
-
-        public Transform PickVolume(Transform container, Ray ray)
-        {
-            if (Active) return null;
-            Transform nearest = null;
-            float best = 12f;
-            var bounds = new Bounds(Vector3.zero, Vector3.one);
-            foreach (Transform item in container)
-            {
-                if (!item.gameObject.activeSelf) continue;
-                var local = new Ray(item.InverseTransformPoint(ray.origin), item.InverseTransformVector(ray.direction));
-                if (!bounds.IntersectRay(local, out float distance)) continue;
-                float world = Vector3.Distance(item.TransformPoint(local.GetPoint(distance)), ray.origin);
-                if (world >= best) continue;
-                best = world;
-                nearest = item;
-            }
-            return nearest;
-        }
-
-        public bool Edit(Transform container, Ray ray) => BeginEdit(PickVolume(container, ray));
 
         public bool BeginEdit(Transform target)
         {
@@ -45,15 +24,6 @@ namespace PoARtal.Fateme
             return true;
         }
 
-        public void DeleteEditing()
-        {
-            if (!editing) return;
-            var removed = editing.gameObject;
-            editing = Selected = null;
-            Cancel();
-            if (Application.isPlaying) Object.Destroy(removed);
-            else Object.DestroyImmediate(removed);
-        }
         bool grabbed;
         Vector3 startHand, startCenter, startSize;
         Quaternion startRotation, startGrip;
