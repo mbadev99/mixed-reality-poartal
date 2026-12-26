@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 40cfdadbd5b1545ea892264a51e7b5cb
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: f22407ba6b4157b4a93d0a670bd3dd57, type: 3}
+  dynamicDimConfigs:
+  - name: prompts
+    size: -1
+  - name: points
+    size: -1

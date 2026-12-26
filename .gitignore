@@ -35,3 +35,9 @@
 *.mdb.meta
 sysinfo.txt
 crashlytics-build.properties
+
+# Unity Android build outputs and macOS metadata
+/*_BackUpThisFolder_ButDontShipItWithYourGame/
+/*_BurstDebugInformation_DoNotShip/
+/.utmp/
+.DS_Store
