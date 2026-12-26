@@ -828,13 +828,10 @@ GameObject:
   m_Component:
   - component: {fileID: 536712356}
   - component: {fileID: 536712355}
-  - component: {fileID: 536712357}
   - component: {fileID: 536712358}
   - component: {fileID: 536712359}
-  - component: {fileID: 536712360}
   - component: {fileID: 536712361}
   - component: {fileID: 536712362}
-  - component: {fileID: 536712363}
   m_Layer: 0
   m_Name: ObjectRefinementSystem
   m_TagString: Untagged
@@ -875,24 +872,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &536712357
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536712354}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45141d33bf85449e9b021f6cbc9c49a1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ObjectSegmenter
-  model: {fileID: 5022602860645237092, guid: 6746cf35e0f0c4ecba909ea6eb77a70a, type: 3}
-  testImage: {fileID: 2800000, guid: ba7b1b92da8424fc4875b0168b7e8293, type: 3}
-  target: 39
-  confidenceThreshold: 0.25
-  preview: {fileID: 0}
-  objectMask: {fileID: 0}
 --- !u!114 &536712358
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -924,18 +903,6 @@ MonoBehaviour:
   selectionManager: {fileID: 0}
   segmenter: {fileID: 536712358}
   selectedCutout: {fileID: 0}
---- !u!114 &536712360
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536712354}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5b39127d751ac4c53add00fcc008b3de, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpatialCutoutPreview
 --- !u!114 &536712361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -968,6 +935,7 @@ MonoBehaviour:
   leftImage: {fileID: 0}
   rightImage: {fileID: 0}
   status: 
+  automaticFirstPoint: 1
   showDiagnostics: 1
   enhanceDimCrops: 1
   windowCorners: 0
@@ -977,21 +945,18 @@ MonoBehaviour:
   stereoCheck: 1
   centerInBox: 1
   smoothPlanarEdges: 1
+  minimumViewDegrees: 18
+  showViewAngle: 1
   snapPixels: 12
   exactPlane: 1
---- !u!114 &536712363
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536712354}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5bc443ef1f24f4fc092b052c3163e1ad, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PortalStereoProbe
-  pairsPerRun: 3
+  offerRoundPreview: 1
+  probeEnvironmentDepth: 1
+  previewWire: 1
+  roundMeshCollider: 1
+  simpleDual: 1
+  enableDual: 1
+  preferDual: 1
+  alignSmallBaseGap: 1
 --- !u!114 &651121054 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7746980142126760595, guid: fbdee64ed3e20714ba8e987971510a56, type: 3}
@@ -1131,6 +1096,8 @@ MonoBehaviour:
   magnification: 2.5
   photoOnRight: 0
   switchWithLeftStick: 1
+  panelDistance3D: 0.9
+  panelWidth3D: 0.42
 --- !u!1001 &1218286329
 PrefabInstance:
   m_ObjectHideFlags: 0
