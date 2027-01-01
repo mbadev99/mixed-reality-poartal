@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 
 // Adapts the authored Cozy Room prefab to the calibrated VirtualRoom dimensions in real time.
 [DisallowMultipleComponent]
-public class MortezaCozyRoomFit : MonoBehaviour
+public class RoomThemeFitter : MonoBehaviour
 {
     [SerializeField] private BoundaryRoomBuilder builder;
     [SerializeField] private RoomCalibrator calibrator;
@@ -353,8 +353,8 @@ public class MortezaCozyRoomFit : MonoBehaviour
             return;
         }
 
-        var fit = cozy.GetComponent<MortezaCozyRoomFit>();
-        if (fit == null) fit = Undo.AddComponent<MortezaCozyRoomFit>(cozy);
+        var fit = cozy.GetComponent<RoomThemeFitter>();
+        if (fit == null) fit = Undo.AddComponent<RoomThemeFitter>(cozy);
         Undo.RecordObject(fit, "Assign room builder");
         fit.builder = builder;
         fit.calibrator = builderObject.GetComponent<RoomCalibrator>();

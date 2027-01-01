@@ -8,9 +8,12 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/_Project/Scenes/MainScene/MainScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
+  - enabled: 0
     path: Assets/_Project/Scenes/Dev/Morteza_AutoDetection.unity
     guid: 4e4bef4606bd647a79a89ac6fb9bfdc9
+  - enabled: 1
+    path: Assets/_Project/Scenes/Dev/Level_Three_Object_Tracking_Scene.unity
+    guid: 187183fa2122ba14282b5e58d82a0809
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

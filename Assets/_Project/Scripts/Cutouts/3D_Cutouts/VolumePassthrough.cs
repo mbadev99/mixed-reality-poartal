@@ -1,3 +1,4 @@
+using PoARtal.Cutouts.Tracking;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
@@ -22,11 +23,18 @@ namespace PoARtal.Cutouts
         private CutoutResizeController resize;
         private bool calibrated, waitForRelease, lastTrigger, lastB;
         private InputDevice hand;
+        private VRMenuManager.CutoutTool draftTool;
+
+        private static bool IsVolumeTool(VRMenuManager.CutoutTool selected) =>
+            selected == VRMenuManager.CutoutTool.ThreeD ||
+            selected == VRMenuManager.CutoutTool.Tracking;
 
         public bool BeginResize(Transform target)
         {
-            if (!isActiveAndEnabled || !calibrated || target.parent != volumes || !tool.BeginEdit(target))
+            if (!isActiveAndEnabled || !calibrated || !target || target.parent != volumes || !tool.BeginEdit(target))
                 return false;
+            if (target.TryGetComponent<TrackedCutout>(out var tracked))
+                tracked.Pause("Resize");
             waitForRelease = true;
             return true;
         }
@@ -34,8 +42,14 @@ namespace PoARtal.Cutouts
         public void FinishResize(bool confirm)
         {
             if (!tool.Editing) return;
+            Transform edited = tool.Selected;
             if (confirm) tool.Confirm(volumes, underlayHole);
             else tool.Cancel();
+            if (edited && edited.TryGetComponent<TrackedCutout>(out var tracked))
+            {
+                if (confirm) tracked.RecalibrateOffset();
+                tracked.Resume("Resize");
+            }
             waitForRelease = true;
         }
 
@@ -43,8 +57,20 @@ namespace PoARtal.Cutouts
         {
             selection.ConfirmDraft = null;
             tool.Confirm(volumes, underlayHole);
+            if (!tool.Selected) return;
             var selectable = tool.Selected.gameObject.AddComponent<SelectableCutout>();
             selectable.InitializeVolume(pointer.OutlineMaterial, this);
+
+            if (draftTool == VRMenuManager.CutoutTool.Tracking)
+            {
+                tool.Selected.name += " [Tracked]";
+                var tracked = tool.Selected.gameObject.AddComponent<TrackedCutout>();
+                if (ObjectTrackerRegistry.Instance != null)
+                    ObjectTrackerRegistry.Instance.AttachNearest(tracked);
+                else
+                    Debug.LogWarning("[Tracking] ObjectTrackerRegistry not found in scene.", tracked);
+            }
+
             waitForRelease = true;
         }
 
@@ -53,13 +79,13 @@ namespace PoARtal.Cutouts
         {
             T found = null;
             foreach (var root in gameObject.scene.GetRootGameObjects())
-            foreach (var candidate in root.GetComponentsInChildren<T>(true))
-            {
-                if (candidate is PortalDrawer drawer && !drawer.GetComponent<CutoutSelectionManager>())
-                    continue;
-                if (found) return null;
-                found = candidate;
-            }
+                foreach (var candidate in root.GetComponentsInChildren<T>(true))
+                {
+                    if (candidate is PortalDrawer drawer && !drawer.GetComponent<CutoutSelectionManager>())
+                        continue;
+                    if (found) return null;
+                    found = candidate;
+                }
             return found;
         }
 
@@ -119,7 +145,7 @@ namespace PoARtal.Cutouts
         private void ChangeTool(VRMenuManager.CutoutTool selected)
         {
             // Tool choice controls creation only. Existing selections and edits remain valid.
-            if (tool.Active && !tool.Editing && selected != VRMenuManager.CutoutTool.ThreeD)
+            if (tool.Active && !tool.Editing && selected != draftTool)
                 CancelInteraction();
             waitForRelease = true;
         }
@@ -152,7 +178,7 @@ namespace PoARtal.Cutouts
             }
             if (!calibrated || !selection.isActiveAndEnabled || !resize.isActiveAndEnabled) return;
             if (resize.IsResizing && !resize.OwnsVolume(this)) return;
-            if (!tool.Active && menu.SelectedTool != VRMenuManager.CutoutTool.ThreeD) return;
+            if (!tool.Active && !IsVolumeTool(menu.SelectedTool)) return;
             if (!hand.isValid) hand = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             if (!hand.isValid || (hand.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && !tracked))
             {
@@ -188,6 +214,7 @@ namespace PoARtal.Cutouts
                 if (pressed)
                 {
                     selection.ClearSelection();
+                    draftTool = menu.SelectedTool;
                     tool.Begin(ray);
                     selection.ConfirmDraft = ConfirmDraft;
                 }

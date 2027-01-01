@@ -199,6 +199,29 @@ MonoBehaviour:
   targetOpenXRApiVersion: 
   required: 0
   customRuntimeLoaderName: 
+--- !u!114 &-5980145002122520673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7aac20f4d823993499ec00e872258037, type: 3}
+  m_Name: MotionTrackingExtensionProbeFeature Android
+  m_EditorClassIdentifier: Assembly-CSharp::MotionTrackingExtensionProbeFeature
+  m_enabled: 1
+  <failedInitialization>k__BackingField: 0
+  nameUi: PoARtal Motion Tracking Probe
+  version: 0.1.0
+  featureIdInternal: com.poartal.openxr.motion_tracking_probe
+  openxrExtensionStrings: XR_BD_motion_tracking XR_PICO_motion_tracking XR_PICO_expand_device
+  company: PoARtal
+  priority: 0
+  targetOpenXRApiVersion: 
+  required: 0
+  customRuntimeLoaderName: 
 --- !u!114 &-5794197584882822962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -382,6 +405,7 @@ MonoBehaviour:
   - {fileID: 126112583618826057}
   - {fileID: -5637629006070912652}
   - {fileID: -7414938327404487918}
+  - {fileID: -1879354075968614771}
   - {fileID: 1292524810983683801}
   - {fileID: -1037972636551960702}
   customLoaderName: 
@@ -513,6 +537,28 @@ MonoBehaviour:
   required: 0
   customRuntimeLoaderName: 
   isAnchorSubsystem: 0
+--- !u!114 &-1879354075968614771
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ae23188f86e794cb6cdff57f1e56a0, type: 3}
+  m_Name: PoARtalMotionTrackingFeature Android
+  m_EditorClassIdentifier: Assembly-CSharp::PoARtal.Cutouts.Tracking.PoARtalMotionTrackingFeature
+  m_enabled: 1
+  nameUi: PoARtal Motion Tracking
+  version: 1.0.0
+  featureIdInternal: com.poartal.openxr.motion_tracking
+  openxrExtensionStrings: XR_PICO_motion_tracking
+  company: PoARtal
+  priority: 0
+  targetOpenXRApiVersion: 
+  required: 0
+  customRuntimeLoaderName: 
 --- !u!114 &-1709794832427264390
 MonoBehaviour:
   m_ObjectHideFlags: 0

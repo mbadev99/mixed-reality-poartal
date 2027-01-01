@@ -1,4 +1,5 @@
 using System;
+using PoARtal.Cutouts.Tracking;
 using UnityEngine;
 
 // A provider creates a separate preview. Never modify the original before commit.
@@ -23,6 +24,7 @@ public sealed class RefinementMenu : MonoBehaviour
     [SerializeField] float timeoutSeconds = 30f;
 
     SelectableCutout target;
+    TrackedCutout pausedTracked;
     System.Threading.CancellationTokenSource request;
     Action commit, discard;
     float deadline;
@@ -34,17 +36,17 @@ public sealed class RefinementMenu : MonoBehaviour
     TMPro.TMP_Text acceptText;
     string originalCaption;
     bool pickButton;
-    string failure="Retry";
+    string failure = "Retry";
     static string Explain(string message)
     {
-        if(message.StartsWith("Retake") || message.StartsWith("Retry:")) return message;
-        if(message.Contains("Motion") || message.Contains("still")) return "Hold still";
-        if(message.Contains("view") || message.Contains("distance")) return "Step back";
-        if(message.Contains("permission")) return "Allow camera";
-        if(message.Contains("overlap")) return "No overlap";
-        if(message.Contains("moved")) return "Box moved";
-        if(message.Contains("mask") || message.Contains("Mask")) return "Retry mask";
-        return message.Length>30 ? message.Substring(0,30) : message;
+        if (message.StartsWith("Retake") || message.StartsWith("Retry:")) return message;
+        if (message.Contains("Motion") || message.Contains("still")) return "Hold still";
+        if (message.Contains("view") || message.Contains("distance")) return "Step back";
+        if (message.Contains("permission")) return "Allow camera";
+        if (message.Contains("overlap")) return "No overlap";
+        if (message.Contains("moved")) return "Box moved";
+        if (message.Contains("mask") || message.Contains("Mask")) return "Retry mask";
+        return message.Length > 30 ? message.Substring(0, 30) : message;
     }
     void PickButton(bool picking)
     {
@@ -145,7 +147,7 @@ public sealed class RefinementMenu : MonoBehaviour
             Refresh(true);
             return;
         }
-        failure="Retry";
+        failure = "Retry";
         target = selectionManager.SelectedCutout;
         var job = new System.Threading.CancellationTokenSource();
         request = job;
@@ -153,7 +155,12 @@ public sealed class RefinementMenu : MonoBehaviour
         Refresh();
         try
         {
-            photoSerial=previewProvider.PhotoSerial;
+            if (target.TryGetComponent<TrackedCutout>(out var tracked))
+            {
+                pausedTracked = tracked;
+                tracked.Pause("AIRefine");
+            }
+            photoSerial = previewProvider.PhotoSerial;
             AnchorPhoto();
             previewProvider.DisplayOnPlane = anchored && direct;
             provider.BeginPreview(target, (apply, remove) =>
@@ -169,8 +176,9 @@ public sealed class RefinementMenu : MonoBehaviour
                     Finish(false, true);
                     return;
                 }
-                if(target.VolumeTool && anchored && Camera.main){
-                    var h=Camera.main.transform;
+                if (target.VolumeTool && anchored && Camera.main)
+                {
+                    var h = Camera.main.transform;
                     SideMenu(h);
                 }
                 commit = apply;
@@ -178,7 +186,7 @@ public sealed class RefinementMenu : MonoBehaviour
             }, message =>
             {
                 if (request != job) return;
-                failure=Explain(message);
+                failure = Explain(message);
                 Debug.LogWarning("[PoARtalAI] " + message, this);
                 Finish(false, true);
             }, job.Token);
@@ -198,8 +206,8 @@ public sealed class RefinementMenu : MonoBehaviour
     [SerializeField, Range(.28f, .50f)] float photoWidth = .34f;
     [SerializeField, Range(.45f, .85f)] float photoDistance = .50f;
     [SerializeField, Range(1.5f, 4f)] float magnification = 2.5f;
-    [SerializeField] bool photoOnRight=false;
-    [SerializeField] bool switchWithLeftStick=true;
+    [SerializeField] bool photoOnRight = false;
+    [SerializeField] bool switchWithLeftStick = true;
     int photoSerial;
     bool anchored, direct, zoomed;
     Vector3 fixedMenu, fixedPhoto, savedPosition, savedScale;
@@ -208,29 +216,30 @@ public sealed class RefinementMenu : MonoBehaviour
     static readonly Rect FullPhoto = new Rect(0, 0, 1, 1);
 
     [Header("V14 side panel")]
-    [SerializeField,Range(.65f,1.35f)] float panelDistance3D=.90f;
-    [SerializeField,Range(.32f,.60f)] float panelWidth3D=.42f;
+    [SerializeField, Range(.65f, 1.35f)] float panelDistance3D = .90f;
+    [SerializeField, Range(.32f, .60f)] float panelWidth3D = .42f;
 
     // Project every box corner onto the panel plane to reserve space beside it.
-    float SideClearance(Transform h,Vector3 forward,Vector3 right,float distance)
+    float SideClearance(Transform h, Vector3 forward, Vector3 right, float distance)
     {
-        float extent=.12f*distance;
-        for(int i=0;i<8;i++){
-            var local=new Vector3((i&1)-.5f,((i>>1)&1)-.5f,((i>>2)&1)-.5f);
-            var ray=target.transform.TransformPoint(local)-h.position;
-            float depth=Vector3.Dot(ray,forward);
-            if(depth>.04f)extent=Mathf.Max(extent,(photoOnRight?1:-1)*distance*Vector3.Dot(ray,right)/depth);
+        float extent = .12f * distance;
+        for (int i = 0; i < 8; i++)
+        {
+            var local = new Vector3((i & 1) - .5f, ((i >> 1) & 1) - .5f, ((i >> 2) & 1) - .5f);
+            var ray = target.transform.TransformPoint(local) - h.position;
+            float depth = Vector3.Dot(ray, forward);
+            if (depth > .04f) extent = Mathf.Max(extent, (photoOnRight ? 1 : -1) * distance * Vector3.Dot(ray, right) / depth);
         }
-        return Mathf.Min(extent,.46f*distance)+.055f;
+        return Mathf.Min(extent, .46f * distance) + .055f;
     }
     void SideMenu(Transform h)
     {
-        var f=(target.transform.position-h.position).normalized;
-        if(f.sqrMagnitude<.5f || Vector3.Dot(h.forward,f)<.75f) f=h.forward;
-        var r=Vector3.ProjectOnPlane(h.right,f).normalized;
-        float d=panelDistance3D;
-        fixedMenu=h.position+f*d+r*((SideClearance(h,f,r,d)+.12f)*(photoOnRight?1:-1));
-        menuRotation=Quaternion.LookRotation(fixedMenu-h.position,h.up);
+        var f = (target.transform.position - h.position).normalized;
+        if (f.sqrMagnitude < .5f || Vector3.Dot(h.forward, f) < .75f) f = h.forward;
+        var r = Vector3.ProjectOnPlane(h.right, f).normalized;
+        float d = panelDistance3D;
+        fixedMenu = h.position + f * d + r * ((SideClearance(h, f, r, d) + .12f) * (photoOnRight ? 1 : -1));
+        menuRotation = Quaternion.LookRotation(fixedMenu - h.position, h.up);
     }
     void AnchorPhoto()
     {
@@ -257,17 +266,17 @@ public sealed class RefinementMenu : MonoBehaviour
         }
         else
         {
-            Vector3 forward = (t.position-head.position).normalized;
-            if(forward.sqrMagnitude<.5f) forward=head.forward;
+            Vector3 forward = (t.position - head.position).normalized;
+            if (forward.sqrMagnitude < .5f) forward = head.forward;
 
-            float distance = target.VolumeTool ? panelDistance3D : Mathf.Clamp(photoDistance,.45f,.85f);
-            float width = target.VolumeTool ? panelWidth3D : Mathf.Clamp(photoWidth,.28f,.50f);
-            float sideOffset = (width*.5f+(target.VolumeTool?.072f:.11f))*(photoOnRight ? -1f : 1f);
+            float distance = target.VolumeTool ? panelDistance3D : Mathf.Clamp(photoDistance, .45f, .85f);
+            float width = target.VolumeTool ? panelWidth3D : Mathf.Clamp(photoWidth, .28f, .50f);
+            float sideOffset = (width * .5f + (target.VolumeTool ? .072f : .11f)) * (photoOnRight ? -1f : 1f);
 
-            Vector3 right = Vector3.ProjectOnPlane(head.right,forward).normalized;
-            if(right.sqrMagnitude<.5f) right=head.right;
+            Vector3 right = Vector3.ProjectOnPlane(head.right, forward).normalized;
+            if (right.sqrMagnitude < .5f) right = head.right;
 
-            if(target.VolumeTool)sideOffset=(width*.5f+SideClearance(head,forward,right,distance))*(photoOnRight?-1:1);
+            if (target.VolumeTool) sideOffset = (width * .5f + SideClearance(head, forward, right, distance)) * (photoOnRight ? -1 : 1);
             fixedPhoto = head.position
                 + forward * distance
                 - right * sideOffset;
@@ -281,14 +290,14 @@ public sealed class RefinementMenu : MonoBehaviour
 
             fixedMenu = fixedPhoto
                 - (photoRotation * Vector3.right)
-                * ((width * 0.5f + (target.VolumeTool?.115f:.09f))*(photoOnRight ? -1f : 1f));
+                * ((width * 0.5f + (target.VolumeTool ? .115f : .09f)) * (photoOnRight ? -1f : 1f));
 
             menuRotation = photoRotation;
             var bar = refineButton.transform.parent as RectTransform;
             if (bar && bar.rect.width > 1)
             {
                 float widthNow = bar.TransformVector(Vector3.right * bar.rect.width).magnitude;
-                if (widthNow > .0001f) transform.localScale = savedScale * ((target.VolumeTool?.195f:.15f) / widthNow);
+                if (widthNow > .0001f) transform.localScale = savedScale * ((target.VolumeTool ? .195f : .15f) / widthNow);
             }
         }
         anchored = true;
@@ -314,9 +323,9 @@ public sealed class RefinementMenu : MonoBehaviour
 
     void LateUpdate()
     {
-        if(anchored && !direct && previewProvider && (previewProvider.Guiding || (previewProvider.SimpleDual && !previewProvider.Diagnostic && commit==null)) && target && Camera.main)
+        if (anchored && !direct && previewProvider && (previewProvider.Guiding || (previewProvider.SimpleDual && !previewProvider.Diagnostic && commit == null)) && target && Camera.main)
         {
-            var h=Camera.main.transform;
+            var h = Camera.main.transform;
             SideMenu(h);
         }
         PlacePhoto();
@@ -333,7 +342,7 @@ public sealed class RefinementMenu : MonoBehaviour
 
 
     UnityEngine.UI.Image cursor;
-    bool down,methodReady;
+    bool down, methodReady;
     void Aim()
     {
         cursor.enabled = false;
@@ -346,11 +355,11 @@ public sealed class RefinementMenu : MonoBehaviour
         other.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out bool grip);
         if (!grip && zoomed) { zoomed = false; panel.uvRect = FullPhoto; }
         if (!previewProvider.Picking || !panel.gameObject.activeInHierarchy) return;
-        if(!direct && switchWithLeftStick &&
-            other.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis,out Vector2 axis) &&
-            Mathf.Abs(axis.x)>.8f && (axis.x>0)!=photoOnRight)
+        if (!direct && switchWithLeftStick &&
+            other.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 axis) &&
+            Mathf.Abs(axis.x) > .8f && (axis.x > 0) != photoOnRight)
         {
-            photoOnRight=axis.x>0;
+            photoOnRight = axis.x > 0;
             Unanchor(); AnchorPhoto(); panel.gameObject.SetActive(true);
             return;
         }
@@ -390,17 +399,18 @@ public sealed class RefinementMenu : MonoBehaviour
     {
         if (panel && previewProvider)
         {
-            if(request!=null && target && anchored && photoSerial!=previewProvider.PhotoSerial)
+            if (request != null && target && anchored && photoSerial != previewProvider.PhotoSerial)
             {
-                photoSerial=previewProvider.PhotoSerial;
+                photoSerial = previewProvider.PhotoSerial;
                 Unanchor();
                 AnchorPhoto();
             }
-            if(request!=null && (previewProvider.Moving || previewProvider.Guiding))
-                deadline=Time.unscaledTime+Mathf.Max(60f,timeoutSeconds);
+            if (request != null && (previewProvider.Moving || previewProvider.Guiding))
+                deadline = Time.unscaledTime + Mathf.Max(60f, timeoutSeconds);
             panel.texture = previewProvider.Diagnostic;
             bool show = panel.texture && request != null && commit == null && !previewProvider.Moving;
-            if(show && !panel.gameObject.activeSelf && previewProvider.SimpleDual && anchored){
+            if (show && !panel.gameObject.activeSelf && previewProvider.SimpleDual && anchored)
+            {
                 Unanchor(); AnchorPhoto();
             }
             if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
@@ -412,45 +422,54 @@ public sealed class RefinementMenu : MonoBehaviour
         }
         if (commit == null && label && previewProvider)
             label.text = previewProvider.SimpleDual ? previewProvider.Stage : previewProvider.Stage + new string('.', 1 + (int)(Time.unscaledTime * 3) % 3);
-        bool early=commit==null && previewProvider && previewProvider.CanPreview;
-        bool retry=commit==null && previewProvider && (previewProvider.WaitingForRetry || previewProvider.CanRetakePhoto);
+        bool early = commit == null && previewProvider && previewProvider.CanPreview;
+        bool retry = commit == null && previewProvider && (previewProvider.WaitingForRetry || previewProvider.CanRetakePhoto);
         PickButton(retry || early || (commit == null && previewProvider && previewProvider.Picking && (previewProvider.CornerMode ? previewProvider.PickCount > 0 : previewProvider.CanUseMask)));
-        if(commit==null && previewProvider && previewProvider.SimpleDual && previewProvider.Picking && previewProvider.CanUseMask){
-            if(previewProvider.ChoosingMethod){
-                var left=UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
-                if(left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis,out Vector2 axis)){
-                    if(axis.magnitude<.32f)methodReady=true;
-                    if(methodReady && Mathf.Abs(axis.y)>.75f && Mathf.Abs(axis.x)<.55f){
-                        methodReady=false;
-                        previewProvider.CycleMethod(axis.y>0?1:-1);
+        if (commit == null && previewProvider && previewProvider.SimpleDual && previewProvider.Picking && previewProvider.CanUseMask)
+        {
+            if (previewProvider.ChoosingMethod)
+            {
+                var left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+                if (left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 axis))
+                {
+                    if (axis.magnitude < .32f) methodReady = true;
+                    if (methodReady && Mathf.Abs(axis.y) > .75f && Mathf.Abs(axis.x) < .55f)
+                    {
+                        methodReady = false;
+                        previewProvider.CycleMethod(axis.y > 0 ? 1 : -1);
                     }
                 }
             }
-            if(label)label.text=previewProvider.ReviewText;
-            if(acceptText)acceptText.text="Use mask";
-        }else methodReady=false;
-        if(retry && acceptText)acceptText.text=previewProvider.CanRetakePhoto?"Retake":"Retry";
-        if(early && acceptText) acceptText.text=previewProvider.CanRound?"Round":"Preview";
-        if(label && commit==null && previewProvider && (early || previewProvider.Guiding)) label.text=previewProvider.Stage;
-        if(commit==null && previewProvider && previewProvider.DualChoice && label)
-            label.text=previewProvider.Stage+(previewProvider.DualActive?"\nL grip: Multi":"\nL grip: Dual");
-        if(commit!=null && previewProvider && previewProvider.Tune!=null){
-            var pad=UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
-            if(pad.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis,out Vector2 a)){
-                if(a.magnitude<.3f)tuneReady=true;
-                if(tuneReady && a.magnitude>.72f){
-                    tuneReady=false;
-                    previewProvider.Tune(Mathf.Abs(a.x)>Mathf.Abs(a.y)?new Vector2(Mathf.Sign(a.x)*.02f,0):new Vector2(0,Mathf.Sign(a.y)*.02f));
+            if (label) label.text = previewProvider.ReviewText;
+            if (acceptText) acceptText.text = "Use mask";
+        }
+        else methodReady = false;
+        if (retry && acceptText) acceptText.text = previewProvider.CanRetakePhoto ? "Retake" : "Retry";
+        if (early && acceptText) acceptText.text = previewProvider.CanRound ? "Round" : "Preview";
+        if (label && commit == null && previewProvider && (early || previewProvider.Guiding)) label.text = previewProvider.Stage;
+        if (commit == null && previewProvider && previewProvider.DualChoice && label)
+            label.text = previewProvider.Stage + (previewProvider.DualActive ? "\nL grip: Multi" : "\nL grip: Dual");
+        if (commit != null && previewProvider && previewProvider.Tune != null)
+        {
+            var pad = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+            if (pad.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 a))
+            {
+                if (a.magnitude < .3f) tuneReady = true;
+                if (tuneReady && a.magnitude > .72f)
+                {
+                    tuneReady = false;
+                    previewProvider.Tune(Mathf.Abs(a.x) > Mathf.Abs(a.y) ? new Vector2(Mathf.Sign(a.x) * .02f, 0) : new Vector2(0, Mathf.Sign(a.y) * .02f));
                 }
             }
-            if(label)label.text=previewProvider.PreviewNote;
-        }else tuneReady=false;
-        if(previewProvider && previewProvider.Moving && panel) { zoomed=false; panel.uvRect=FullPhoto; }
+            if (label) label.text = previewProvider.PreviewNote;
+        }
+        else tuneReady = false;
+        if (previewProvider && previewProvider.Moving && panel) { zoomed = false; panel.uvRect = FullPhoto; }
         if (selectionManager && previewProvider && panel && cursor) Aim();
         if (!IsCurrent()) Finish(false);
         else if (commit == null && Time.unscaledTime >= deadline)
         {
-            failure="Timed out";
+            failure = "Timed out";
             Debug.LogWarning("[PoARtalAI] Preview timed out.", this);
             Finish(false, true);
         }
@@ -458,12 +477,13 @@ public sealed class RefinementMenu : MonoBehaviour
 
     public void Confirm()
     {
-        if(request!=null && commit==null && previewProvider && (previewProvider.WaitingForRetry || previewProvider.CanRetakePhoto)){
+        if (request != null && commit == null && previewProvider && (previewProvider.WaitingForRetry || previewProvider.CanRetakePhoto))
+        {
             previewProvider.RetryView();
             PickButton(false);
             return;
         }
-        if(request!=null && commit==null && previewProvider && previewProvider.CanPreview)
+        if (request != null && commit == null && previewProvider && previewProvider.CanPreview)
         {
             previewProvider.PreviewNow(); return;
         }
@@ -484,6 +504,8 @@ public sealed class RefinementMenu : MonoBehaviour
         var job = request;
         var apply = commit;
         var remove = discard;
+        var paused = pausedTracked;
+        pausedTracked = null;
         Unanchor();
         request = null;
         commit = discard = null;
@@ -500,6 +522,7 @@ public sealed class RefinementMenu : MonoBehaviour
             job?.Dispose();
             try { remove?.Invoke(); }
             catch (Exception ex) { Debug.LogException(ex, this); }
+            if (paused) paused.Resume("AIRefine");
             Refresh(failed);
         }
     }
@@ -513,12 +536,12 @@ public sealed class RefinementMenu : MonoBehaviour
         bool busy = request != null;
         if ((!busy || commit != null) && panel) panel.gameObject.SetActive(false);
         bool waiting = busy && commit == null;
-        bool simple=busy && previewProvider && previewProvider.SimpleDual;
+        bool simple = busy && previewProvider && previewProvider.SimpleDual;
         if (rejectText) rejectText.text = waiting || simple ? "Cancel" : rejectCaption;
-        if (acceptText) acceptText.text = simple && commit!=null ? "Confirm" : originalCaption;
+        if (acceptText) acceptText.text = simple && commit != null ? "Confirm" : originalCaption;
         if (label)
         {
-            bool note=commit!=null && previewProvider && !string.IsNullOrEmpty(previewProvider.PreviewNote);
+            bool note = commit != null && previewProvider && !string.IsNullOrEmpty(previewProvider.PreviewNote);
             label.gameObject.SetActive(bound && (waiting || failed || note));
             label.text = failed ? failure : note ? previewProvider.PreviewNote : "Processing...";
             hideAt = Time.unscaledTime + 3f;
@@ -546,5 +569,3 @@ public sealed class RefinementMenu : MonoBehaviour
             if (b && b.gameObject.activeInHierarchy) b.FitColliderToRect();
     }
 }
-
-
